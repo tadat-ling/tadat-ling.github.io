@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Corner - Dat Ta</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="game.css">
+  <script>
+        function loadComponent(id, url) {
+            fetch(url)
+                .then(response => response.text())
+                .then(data => document.getElementById(id).innerHTML = data)
+                .catch(error => console.error(`Error loading ${url}:`, error));
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            loadComponent("nav-placeholder", "nav.html");
+            loadComponent("footer-placeholder", "footer.html");
+        });
+  </script>
+</head>
+<body>
+
+  <!-- Navigation Section -->
+  <div id="nav-placeholder"></div>
+
+  <!-- Header Section -->
+  <header>
+    <h1>Game Corner</h1>
+    <p>Turn your sound on 🔊 — a few little games to play between experiments!</p>
+  </header>
+
+  <section id="games">
+
+    <!-- sound controls -->
+    <div class="sound-bar">
+      <button class="btn btn-sm" id="btn-music" type="button">🎶 Music: on</button>
+      <button class="btn btn-sm" id="btn-sfx" type="button">🔊 Sound: on</button>
+    </div>
+
+    <!-- game picker -->
+    <div class="game-tabs" role="tablist">
+      <button class="btn game-tab" data-game="farm"   type="button">🌱 Cloudy Acres</button>
+      <button class="btn game-tab" data-game="tone"   type="button">🎵 Tone Catcher</button>
+      <button class="btn game-tab" data-game="memory" type="button">🃏 Memory Pals</button>
+      <button class="btn game-tab" data-game="bop"    type="button">☁️ Bop the Cloud</button>
+      <button class="btn game-tab" data-game="stars"  type="button">⭐ Star Catcher</button>
+    </div>
+
+    <!-- ============ FARM ============ -->
+    <div class="game-panel" id="panel-farm">
+      <h2>🌱 Cloudy Acres</h2>
+      <p class="game-help">Pick a seed, tap an empty plot to plant. Water thirsty plants 💧, catch bugs 🐛, harvest when they sparkle ✨. Crops keep growing while you're away!</p>
+
+      <div class="farm-hud">
+        <span class="chip chip-yellow">🪙 <b id="f-coins">0</b></span>
+        <span class="chip chip-lilac">⭐ Lv <b id="f-level">1</b></span>
+        <span class="xp"><span class="xp-fill" id="f-xp"></span><span class="xp-text" id="f-xp-text">0 / 40 XP</span></span>
+      </div>
+
+      <div class="sky">
+        <div class="sun"></div>
+        <div class="drift drift-1"></div>
+        <div class="drift drift-2"></div>
+        <div class="drift drift-3"></div>
+        <div class="island">
+          <div class="farm-grid" id="farm-grid"></div>
+        </div>
+      </div>
+
+      <div class="seed-bar" id="seed-bar"></div>
+
+      <div class="farm-actions">
+        <button class="btn" id="f-harvest" type="button">🧺 Harvest all</button>
+        <button class="btn" id="f-land" type="button">🪴 Buy land</button>
+        <button class="btn btn-ghost" id="f-reset" type="button">🔄 New farm</button>
+      </div>
+    </div>
+
+    <!-- ============ TONE CATCHER ============ -->
+    <div class="game-panel" id="panel-tone" hidden>
+      <h2>🎵 Tone Catcher</h2>
+      <p class="game-help">Listen to the syllable and pick its pitch contour — like the four tones of Mandarin <em>mā má mǎ mà</em>. 10 rounds, voices change!</p>
+      <div class="scoreboard">
+        <span class="chip chip-mint">Round <b id="t-round">0</b>/10</span>
+        <span class="chip chip-yellow">Score <b id="t-score">0</b></span>
+        <span class="chip chip-pink">🔥 Streak <b id="t-streak">0</b></span>
+      </div>
+      <div class="center">
+        <button class="btn btn-big" id="t-play" type="button">▶ Start</button>
+      </div>
+      <div class="tone-options" id="t-options"></div>
+      <p class="game-msg" id="t-msg"></p>
+    </div>
+
+    <!-- ============ MEMORY ============ -->
+    <div class="game-panel" id="panel-memory" hidden>
+      <h2>🃏 Memory Pals</h2>
+      <p class="game-help">Flip two cards at a time and find all 8 pairs of friends.</p>
+      <div class="scoreboard">
+        <span class="chip chip-yellow">Moves <b id="m-moves">0</b></span>
+        <span class="chip chip-mint">⏱ <b id="m-time">0</b>s</span>
+        <span class="chip chip-lilac">🏆 Best <b id="m-best">–</b></span>
+        <button class="btn btn-sm" id="m-new" type="button">🔀 Shuffle</button>
+      </div>
+      <div class="mem-grid" id="m-grid"></div>
+      <p class="game-msg" id="m-msg"></p>
+    </div>
+
+    <!-- ============ BOP ============ -->
+    <div class="game-panel" id="panel-bop" hidden>
+      <h2>☁️ Bop the Cloud</h2>
+      <p class="game-help">Bop the smiling clouds (+1) and shiny stars (+3) — but don't touch the rain clouds (−2)! 30 seconds.</p>
+      <div class="scoreboard">
+        <span class="chip chip-yellow">Score <b id="b-score">0</b></span>
+        <span class="chip chip-mint">⏱ <b id="b-time">30</b>s</span>
+        <span class="chip chip-lilac">🏆 Best <b id="b-best">0</b></span>
+        <button class="btn btn-sm" id="b-start" type="button">▶ Start</button>
+      </div>
+      <div class="timebar"><div id="b-bar"></div></div>
+      <div class="bop-grid" id="b-grid"></div>
+      <p class="game-msg" id="b-msg"></p>
+    </div>
+
+    <!-- ============ STAR CATCHER ============ -->
+    <div class="game-panel" id="panel-stars" hidden>
+      <h2>⭐ Star Catcher</h2>
+      <p class="game-help">Move the basket (mouse, finger or ← →) to catch falling stars. Avoid the rain — you have 3 hearts!</p>
+      <div class="scoreboard">
+        <span class="chip chip-yellow">Score <b id="s-score">0</b></span>
+        <span class="chip chip-pink" id="s-lives">❤️❤️❤️</span>
+        <span class="chip chip-lilac">🏆 Best <b id="s-best">0</b></span>
+        <button class="btn btn-sm" id="s-start" type="button">▶ Start</button>
+      </div>
+      <div class="stars-area" id="s-area">
+        <div class="stars-basket" id="s-basket">🧺</div>
+        <p class="stars-overlay" id="s-overlay">Press ▶ Start</p>
+      </div>
+    </div>
+
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Footer Section -->
+  <div id="footer-placeholder"></div>
+
+  <script src="game.js"></script>
+</body>
+</html>
