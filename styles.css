@@ -118,9 +118,10 @@ nav ul.menu li a {
     background-image: none;
     transition: transform .15s ease, box-shadow .15s ease;
 }
-nav ul.menu li:nth-child(4n+2) a { background: var(--yellow); }
-nav ul.menu li:nth-child(4n+3) a { background: var(--mint); }
-nav ul.menu li:nth-child(4n+4) a { background: var(--blue); }
+nav ul.menu li:nth-child(5n+2) a { background: var(--yellow); }
+nav ul.menu li:nth-child(5n+3) a { background: var(--mint); }
+nav ul.menu li:nth-child(5n+4) a { background: var(--blue); }
+nav ul.menu li:nth-child(5n+5) a { background: var(--lilac); }
 
 nav ul.menu li a:hover {
     transform: translate(-2px, -3px) rotate(-2deg);
@@ -417,7 +418,7 @@ section h2:nth-of-type(5n+5) { background: var(--peach); }
 .pagination a:hover { transform: translateY(-2px); background: var(--yellow); }
 
 /* ---------- Buttons & form fields (feedback page) ---------- */
-button {
+.feedback-container button {
     font-family: 'Baloo 2', sans-serif !important;
     font-weight: 700;
     border: var(--line) !important;
@@ -427,8 +428,10 @@ button {
     color: var(--ink) !important;
     cursor: pointer;
 }
-button:hover { background: var(--yellow) !important; }
-textarea, input[type="email"], input[type="text"] {
+.feedback-container button:hover { background: var(--yellow) !important; }
+.feedback-container textarea,
+.feedback-container input[type="email"],
+.feedback-container input[type="text"] {
     font-family: 'Nunito', sans-serif;
     border: var(--line) !important;
     border-radius: 16px !important;
@@ -549,7 +552,7 @@ footer p {
     header { width: 92%; padding: 34px 16px 26px; }
     header h1 { font-size: 32px; }
     header::before { width: 38px; height: 38px; left: 12px; top: 12px; }
-    header::after  { width: 64px; height: 42px; right: 10px; bottom: 10px; }
+    header::after  { width: 52px; height: 34px; right: 10px; top: 12px; bottom: auto; }
 
     section {
         width: 92%;
