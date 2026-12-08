@@ -54,32 +54,63 @@ a:hover { background-size: 100% 90%; }
 
 ::selection { background: var(--yellow); }
 
-/* ---------- Navigation ---------- */
-nav {
-    padding: 22px 16px 10px;
-    text-align: center;
+/* ---------- Navigation (sticky top bar) ---------- */
+/* the placeholder div is what sticks, so it works on every page */
+#nav-placeholder {
+    position: sticky;
+    top: 0;
+    z-index: 100;
 }
 
-nav ul {
+nav.topbar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 12px 32px;
+    background: rgba(255, 248, 238, 0.92);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-bottom: var(--line);
+}
+
+/* name on the left */
+.brand {
+    font-family: 'Baloo 2', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--ink);
+    white-space: nowrap;
+    background-image: none;
+    transition: transform .15s ease;
+}
+.brand::before {
+    content: "✦ ";
+    color: #e0567f;
+}
+.brand:hover { color: var(--ink); transform: rotate(-2deg); }
+
+/* menu pills */
+nav ul.menu {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 14px;
+    justify-content: flex-end;
+    gap: 12px;
 }
+nav ul.menu li { display: inline-block; }
 
-nav ul li { display: inline-block; }
-
-nav ul li a {
+nav ul.menu li a {
     display: inline-block;
     font-family: 'Baloo 2', sans-serif;
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
     letter-spacing: .5px;
     color: var(--ink);
-    padding: 8px 22px;
+    padding: 5px 20px;
     border: var(--line);
     border-radius: 999px;
     box-shadow: var(--shadow-sm);
@@ -87,24 +118,28 @@ nav ul li a {
     background-image: none;
     transition: transform .15s ease, box-shadow .15s ease;
 }
-nav ul li:nth-child(4n+2) a { background: var(--yellow); }
-nav ul li:nth-child(4n+3) a { background: var(--mint); }
-nav ul li:nth-child(4n+4) a { background: var(--blue); }
+nav ul.menu li:nth-child(4n+2) a { background: var(--yellow); }
+nav ul.menu li:nth-child(4n+3) a { background: var(--mint); }
+nav ul.menu li:nth-child(4n+4) a { background: var(--blue); }
 
-nav ul li a:hover {
+nav ul.menu li a:hover {
     transform: translate(-2px, -3px) rotate(-2deg);
     box-shadow: 5px 6px 0 var(--ink);
 }
-nav ul li a:active {
+nav ul.menu li a:active {
     transform: translate(2px, 2px);
     box-shadow: 1px 1px 0 var(--ink);
 }
+
+/* hamburger: hidden on desktop */
+.nav-toggle { display: none; }
+.burger { display: none; }
 
 /* ---------- Header ---------- */
 header {
     position: relative;
     max-width: 900px;
-    margin: 22px auto 30px;
+    margin: 30px auto 30px;
     padding: 38px 24px 30px;
     text-align: center;
     background: var(--lilac);
@@ -425,6 +460,10 @@ footer p {
     0%, 100% { transform: translateY(0); }
     50%      { transform: translateY(-8px); }
 }
+@keyframes drop {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
 @keyframes bounce {
     0%, 100% { transform: translateY(0); }
     50%      { transform: translateY(-4px); }
@@ -434,9 +473,78 @@ footer p {
 }
 
 /* ---------- Responsive ---------- */
+/* tablet: slightly smaller pills */
+@media (max-width: 1000px) and (min-width: 769px) {
+    nav.topbar { padding: 10px 20px; }
+    .brand { font-size: 20px; }
+    nav ul.menu { gap: 8px; }
+    nav ul.menu li a { font-size: 15px; padding: 4px 14px; }
+}
+
 @media (max-width: 768px) {
-    nav ul { gap: 10px; }
-    nav ul li a { font-size: 15px; padding: 6px 16px; }
+    /* name in the middle, ☰ on the right */
+    nav.topbar {
+        display: grid;
+        grid-template-columns: 46px 1fr 46px;
+        align-items: center;
+        padding: 10px 14px;
+    }
+    .brand {
+        grid-column: 2;
+        justify-self: center;
+        font-size: 21px;
+    }
+    .brand::before { content: ""; }
+
+    .burger {
+        grid-column: 3;
+        justify-self: end;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 5px;
+        width: 44px; height: 44px;
+        padding: 0 10px;
+        background: var(--yellow);
+        border: var(--line);
+        border-radius: 14px;
+        box-shadow: var(--shadow-sm);
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .burger span {
+        display: block;
+        height: 3px;
+        background: var(--ink);
+        border-radius: 3px;
+        transition: transform .25s ease, opacity .2s ease;
+    }
+    /* ☰ turns into ✕ when open */
+    .nav-toggle:checked + .burger { background: var(--pink); }
+    .nav-toggle:checked + .burger span:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+    .nav-toggle:checked + .burger span:nth-child(2) { opacity: 0; }
+    .nav-toggle:checked + .burger span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+
+    /* dropdown menu */
+    nav ul.menu {
+        position: absolute;
+        top: calc(100% + 3px);
+        left: 0; right: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 18px 22px 22px;
+        background: var(--cream);
+        border-bottom: var(--line);
+        display: none;
+    }
+    .nav-toggle:checked ~ ul.menu { display: flex; animation: drop .2s ease-out; }
+    nav ul.menu li a {
+        display: block;
+        text-align: center;
+        font-size: 17px;
+        padding: 8px 16px;
+    }
 
     header { width: 92%; padding: 34px 16px 26px; }
     header h1 { font-size: 32px; }
