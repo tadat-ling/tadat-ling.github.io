@@ -1,22 +1,4 @@
-/* =========================================================
-   Game Corner — Dat Ta
-   All sound effects are generated live with the Web Audio API.
-
-   🎶 BACKGROUND MUSIC — choose ONE (leave both empty to use
-   the built-in chiptune tune):
-
-   1) Your own audio file in the repo, e.g. a royalty-free track
-      from Pixabay Music saved as  music/farm.mp3
-         const MUSIC_FILE = 'music/farm.mp3';
-
-   2) A YouTube video, played in a small visible player.
-      Put only the video ID (the part after "v=" in the link):
-      https://www.youtube.com/watch?v=XXXXXXXXXXX  →  'XXXXXXXXXXX'
-         const MUSIC_YOUTUBE_ID = 'XXXXXXXXXXX';
-   ========================================================= */
-const MUSIC_FILE = '';
-const MUSIC_YOUTUBE_ID = 'yW2udM76yYk';   // "A Breath of Spring" – Ernest Lyons
-
+/* Game Corner — Dat Ta. Sound + music live in sound.js */
 (() => {
 'use strict';
 
@@ -53,255 +35,14 @@ function floaty(parent, text) {
     setTimeout(() => s.remove(), 900);
 }
 
-/* =========================================================
-   AUDIO: sound effects
-   ========================================================= */
-let ctx = null, sfxBus = null, musicBus = null;
-let sfxOn   = store.get('game.sfxOn', true);
-let musicOn = store.get('game.musicOn', true);
-
-function audio() {
-    if (!ctx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return null;
-        ctx = new AC();
-        sfxBus = ctx.createGain();
-        sfxBus.gain.value = 0.9;
-        sfxBus.connect(ctx.destination);
-        // music goes through a soft low-pass so the square waves stay gentle
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.value = 3200;
-        musicBus = ctx.createGain();
-        musicBus.gain.value = 0.2;
-        musicBus.connect(lp).connect(ctx.destination);
-    }
-    if (ctx.state === 'suspended') ctx.resume();
-    return ctx;
-}
-
-function beep({ f = 440, to = null, d = .15, type = 'sine', v = .18, delay = 0 } = {}) {
-    if (!sfxOn) return;
-    const c = audio(); if (!c) return;
-    const t = c.currentTime + delay + 0.005;
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(f, t);
-    if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(v, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    o.connect(g).connect(sfxBus);
-    o.start(t); o.stop(t + d + 0.03);
-}
-function noise({ d = .2, f = 1200, to = 400, v = .15, delay = 0 } = {}) {
-    if (!sfxOn) return;
-    const c = audio(); if (!c) return;
-    const t = c.currentTime + delay;
-    const len = Math.floor(c.sampleRate * d);
-    const buf = c.createBuffer(1, len, c.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-    const src = c.createBufferSource(); src.buffer = buf;
-    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2;
-    bp.frequency.setValueAtTime(f, t);
-    bp.frequency.exponentialRampToValueAtTime(to, t + d);
-    const g = c.createGain();
-    g.gain.setValueAtTime(v, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    src.connect(bp).connect(g).connect(sfxBus);
-    src.start(t); src.stop(t + d);
-}
-
-const sfx = {
-    click: () => beep({ f: 660, to: 880, d: .07, type: 'triangle', v: .12 }),
-    pop:   () => beep({ f: 380, to: 1200, d: .12, v: .25 }),
-    flip:  () => beep({ f: 520, to: 720, d: .06, type: 'triangle', v: .1 }),
-    good:  () => [523, 659, 784].forEach((f, i) => beep({ f, d: .16, type: 'triangle', v: .16, delay: i * .07 })),
-    nope:  () => [392, 311].forEach((f, i) => beep({ f, d: .14, type: 'triangle', v: .13, delay: i * .1 })),
-    bad:   () => beep({ f: 220, to: 100, d: .32, type: 'square', v: .07 }),
-    boing: () => beep({ f: 150, to: 620, d: .25, v: .2 }),
-    coin:  () => { beep({ f: 988, d: .08, type: 'square', v: .06 }); beep({ f: 1319, d: .25, type: 'square', v: .06, delay: .07 }); },
-    plant: () => { beep({ f: 300, to: 170, d: .12, type: 'triangle', v: .2 }); noise({ d: .12, f: 900, to: 300, v: .08 }); },
-    water: () => { noise({ d: .45, f: 3000, to: 900, v: .12 }); [0, .12, .24].forEach(dl => beep({ f: rand(900, 1400), to: 500, d: .08, v: .06, delay: dl })); },
-    win:   () => [523, 587, 659, 784, 659, 784, 1047].forEach((f, i) => beep({ f, d: .2, type: 'triangle', v: .15, delay: i * .1 })),
-    sad:   () => [392, 370, 349, 330].forEach((f, i) => beep({ f, d: .28, type: 'triangle', v: .13, delay: i * .18 })),
-};
-
-/* =========================================================
-   AUDIO: background music
-   ========================================================= */
-// --- built-in tune: an original bouncy chiptune loop (8 bars, C–Am–F–G) ---
-const MIDI = n => 440 * Math.pow(2, (n - 69) / 12);
-const BPM = 128, EIGHTH = 60 / BPM / 2;
-const MELODY = [
-    79, 0, 76, 79, 81, 79, 76, 0,
-    76, 0, 72, 76, 77, 76, 72, 0,
-    74, 0, 77, 81, 79, 77, 74, 72,
-    74, 76, 74, 71, 67, 0, 0, 0,
-    79, 0, 76, 79, 84, 83, 81, 79,
-    81, 0, 76, 81, 79, 76, 72, 0,
-    77, 79, 81, 77, 76, 74, 72, 74,
-    76, 74, 71, 74, 72, 0, 0, 0,
-];
-const ROOTS = [48, 45, 41, 43, 48, 45, 41, 43];   // C Am F G
-const BASS  = [0, null, 12, null, 7, null, 12, null];
-
-function mNote(n, t, dur, type, vol) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type;
-    o.frequency.value = MIDI(n);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(musicBus);
-    o.start(t); o.stop(t + dur + 0.02);
-}
-function mHat(t) {
-    const len = Math.floor(ctx.sampleRate * 0.04);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const src = ctx.createBufferSource(); src.buffer = buf;
-    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6000;
-    const g = ctx.createGain(); g.gain.value = 0.25;
-    src.connect(hp).connect(g).connect(musicBus);
-    src.start(t);
-}
-function scheduleStep(s, t) {
-    const i = s % 64, bar = Math.floor(i / 8), pos = i % 8, root = ROOTS[bar];
-    const m = MELODY[i];
-    if (m) {
-        mNote(m, t, EIGHTH * 1.5, 'square', 0.16);
-        mNote(m + 12, t, EIGHTH * 0.6, 'triangle', 0.06);      // sparkle on top
-    }
-    const b = BASS[pos];
-    if (b != null) mNote(root + b, t, EIGHTH * 0.9, 'triangle', 0.4);
-    if (pos === 2 || pos === 6) {                               // little chord "plinks"
-        const third = (bar % 4 === 1) ? 3 : 4;                   // Am is minor
-        [0, third, 7].forEach(iv => mNote(root + 24 + iv, t, EIGHTH * 0.7, 'sine', 0.06));
-    }
-    if (pos % 2 === 1) mHat(t);
-}
-let synthTimer = null, nextTime = 0, step = 0;
-function synthStart() {
-    const c = audio(); if (!c || synthTimer) return;
-    nextTime = c.currentTime + 0.1;
-    synthTimer = setInterval(() => {
-        if (nextTime < ctx.currentTime - 0.2) nextTime = ctx.currentTime + 0.05; // tab was asleep
-        while (nextTime < ctx.currentTime + 0.15) {
-            scheduleStep(step, nextTime);
-            nextTime += EIGHTH;
-            step++;
-        }
-    }, 30);
-}
-function synthStop() { clearInterval(synthTimer); synthTimer = null; }
-
-// --- option 1: an audio file ---
-let fileAudio = null;
-function fileStart() {
-    if (!fileAudio) {
-        fileAudio = new Audio(MUSIC_FILE);
-        fileAudio.loop = true;
-        fileAudio.volume = 0.5;
-    }
-    fileAudio.play().catch(() => {});
-}
-function fileStop() { if (fileAudio) fileAudio.pause(); }
-
-// --- option 2: a visible YouTube mini player ---
-let ytPlayer = null, ytReady = false, ytWantPlay = false;
-function ytSetup() {
-    const box = document.createElement('div');
-    box.className = 'yt-radio';
-    box.hidden = true;
-    box.innerHTML = '<p class="yt-title">🎶 Now playing</p><div class="yt-frame"><div id="yt-player"></div></div>';
-    document.body.appendChild(box);
-    window.onYouTubeIframeAPIReady = () => {
-        ytPlayer = new YT.Player('yt-player', {
-            width: '210', height: '210',
-            videoId: MUSIC_YOUTUBE_ID,
-            playerVars: { loop: 1, playlist: MUSIC_YOUTUBE_ID, controls: 1, rel: 0, playsinline: 1 },
-            events: {
-                onReady: () => { ytReady = true; ytPlayer.setVolume(45); if (ytWantPlay) ytPlayer.playVideo(); },
-                // embedding blocked / video removed → fall back to the built-in tune
-                onError: () => { ytFailed(); }
-            }
-        });
-    };
-    const tag = document.createElement('script');
-    tag.src = 'https://www.youtube.com/iframe_api';
-    tag.onerror = ytFailed;
-    document.head.appendChild(tag);
-}
-function ytFailed() {
-    const box = $('.yt-radio'); if (box) box.remove();
-    music.start = synthStart; music.stop = synthStop;
-    if (musicPlaying) synthStart();
-}
-function ytStart() {
-    if (!$('.yt-radio')) return;
-    ytWantPlay = true;
-    $('.yt-radio').hidden = false;
-    if (ytReady) ytPlayer.playVideo();
-}
-function ytStop() {
-    ytWantPlay = false;
-    if (!$('.yt-radio')) return;
-    if (ytReady) ytPlayer.pauseVideo();
-    $('.yt-radio').hidden = true;
-}
-
-const music = MUSIC_FILE ? { start: fileStart, stop: fileStop }
-            : MUSIC_YOUTUBE_ID ? { start: ytStart, stop: ytStop }
-            : { start: synthStart, stop: synthStop };
-if (!MUSIC_FILE && MUSIC_YOUTUBE_ID) ytSetup();
-
-let musicPlaying = false;
-function musicPlay()  { if (!musicPlaying) { music.start(); musicPlaying = true; } }
-function musicPause() { if (musicPlaying)  { music.stop();  musicPlaying = false; } }
-
-// browsers only allow sound after a tap/click, so start on the first one
-document.addEventListener('pointerdown', function first() {
-    audio();
-    if (musicOn) musicPlay();
-    document.removeEventListener('pointerdown', first);
-});
-// pause the built-in tune when the tab is hidden
-document.addEventListener('visibilitychange', () => {
-    if (MUSIC_FILE || MUSIC_YOUTUBE_ID) return;
-    if (document.hidden) musicPause();
-    else if (musicOn && ctx) musicPlay();
-});
-
-function renderSoundButtons() {
-    const bm = $('#btn-music'), bs = $('#btn-sfx');
-    bm.textContent = musicOn ? '🎶 Music: on' : '🎶 Music: off';
-    bs.textContent = sfxOn ? '🔊 Sound: on' : '🔇 Sound: off';
-    bm.classList.toggle('on', musicOn);
-    bs.classList.toggle('on', sfxOn);
-}
-$('#btn-music').addEventListener('click', () => {
-    musicOn = !musicOn;
-    store.set('game.musicOn', musicOn);
-    musicOn ? musicPlay() : musicPause();
-    renderSoundButtons();
-});
-$('#btn-sfx').addEventListener('click', () => {
-    sfxOn = !sfxOn;
-    store.set('game.sfxOn', sfxOn);
-    sfx.click();
-    renderSoundButtons();
-});
-renderSoundButtons();
+const { audio, beep, sfx } = window.GameSound;
 
 /* =========================================================
    TABS
    ========================================================= */
 const games = {};
 function showGame(id) {
-    if (!$('#panel-' + id)) id = 'farm';
+    if (!$('#panel-' + id)) id = 'sky';
     $$('.game-tab').forEach(b => b.classList.toggle('active', b.dataset.game === id));
     $$('.game-panel').forEach(p => { p.hidden = p.id !== 'panel-' + id; });
     Object.entries(games).forEach(([k, g]) => { if (k !== id && g.stop) g.stop(); });
@@ -309,8 +50,10 @@ function showGame(id) {
 }
 $$('.game-tab').forEach(b => b.addEventListener('click', () => { sfx.click(); showGame(b.dataset.game); }));
 
+games.sky = {};
+
 /* =========================================================
-   GAME 1 — CLOUDY ACRES (farm)
+   GAME — FARM (the little sky-island farm)
    ========================================================= */
 (() => {
     const SEEDS = [
@@ -325,18 +68,14 @@ $$('.game-tab').forEach(b => b.addEventListener('click', () => { sfx.click(); sh
     const SEED = Object.fromEntries(SEEDS.map(s => [s.id, s]));
     const MAX_PLOTS = 12;
     const xpNeed = lv => 20 + lv * 20;
-    const landCost = () => 40 * (farm.plots - 5);
     const KEY = 'game.cloudyAcres';
-
     const emptyCell = () => ({ seed: null, grown: 0, thirstAt: 0, thirsty: false, thirstDone: false, bug: false });
-    const newFarm = () => ({ coins: 40, xp: 0, level: 1, plots: 6, selected: 'carrot',
-                             cells: Array.from({ length: MAX_PLOTS }, emptyCell), saved: Date.now() });
+    const newFarm = () => ({ coins: 40, xp: 0, level: 1, plots: 6, selected: 'carrot', cells: Array.from({ length: MAX_PLOTS }, emptyCell), saved: Date.now() });
 
     let farm = store.get(KEY, null);
     if (!farm || !Array.isArray(farm.cells) || farm.cells.length !== MAX_PLOTS) farm = newFarm();
-
-    const grid = $('#farm-grid');
-    const plots = [];
+    const landCost = () => 40 * (farm.plots - 5);
+    const grid = $('#farm-grid'), plots = [];
 
     function grow(c, dt) {
         if (!c.seed || c.thirsty || c.bug) return;
@@ -347,14 +86,10 @@ $$('.game-tab').forEach(b => b.addEventListener('click', () => { sfx.click(); sh
         c.grown = Math.min(g, need);
     }
     const isRipe = c => c.seed && c.grown >= SEED[c.seed].time * 1000;
-
-    // crops keep growing while the page is closed (until they get thirsty)
     const away = Math.max(0, Date.now() - (farm.saved || Date.now()));
     farm.cells.forEach(c => grow(c, away));
-
     function save() { farm.saved = Date.now(); store.set(KEY, farm); }
 
-    // build plots
     for (let i = 0; i < MAX_PLOTS; i++) {
         const d = document.createElement('div');
         d.className = 'plot';
@@ -363,47 +98,35 @@ $$('.game-tab').forEach(b => b.addEventListener('click', () => { sfx.click(); sh
         grid.appendChild(d);
         plots.push(d);
     }
-
     function renderPlot(i) {
         const d = plots[i], c = farm.cells[i];
-        const crop = d.querySelector('.crop'), badge = d.querySelector('.badge'),
-              bar = d.querySelector('.bar'), fill = bar.querySelector('i'), price = d.querySelector('.price');
+        const crop = d.querySelector('.crop'), badge = d.querySelector('.badge'), bar = d.querySelector('.bar'), fill = bar.querySelector('i'), price = d.querySelector('.price');
         const locked = i >= farm.plots;
         d.classList.toggle('locked', locked);
         price.textContent = '';
         if (locked) {
-            crop.className = 'crop';
-            crop.textContent = '🔒';
-            badge.textContent = '';
-            bar.style.display = 'none';
-            d.classList.remove('ripe');
+            crop.className = 'crop'; crop.textContent = '🔒'; badge.textContent = ''; bar.style.display = 'none'; d.classList.remove('ripe');
             if (i === farm.plots) price.textContent = '🪙' + landCost();
             d.title = 'Buy more land';
             return;
         }
         if (!c.seed) {
-            crop.className = 'crop';
-            crop.textContent = '';
-            badge.textContent = '';
-            bar.style.display = 'none';
-            d.classList.remove('ripe');
+            crop.className = 'crop'; crop.textContent = ''; badge.textContent = ''; bar.style.display = 'none'; d.classList.remove('ripe');
             d.title = 'Empty plot — tap to plant';
             return;
         }
-        const s = SEED[c.seed], p = c.grown / (s.time * 1000);
-        const ripe = p >= 1;
+        const s = SEED[c.seed], p = c.grown / (s.time * 1000), ripe = p >= 1;
         d.classList.toggle('ripe', ripe);
-        if (ripe)          { crop.className = 'crop';    crop.textContent = s.e; }
-        else if (p < .3)   { crop.className = 'crop s0'; crop.textContent = '🌱'; }
-        else if (p < .65)  { crop.className = 'crop s1'; crop.textContent = '🌿'; }
-        else               { crop.className = 'crop s2'; crop.textContent = s.e; }
+        if (ripe)         { crop.className = 'crop';    crop.textContent = s.e; }
+        else if (p < .3)  { crop.className = 'crop s0'; crop.textContent = '🌱'; }
+        else if (p < .65) { crop.className = 'crop s1'; crop.textContent = '🌿'; }
+        else              { crop.className = 'crop s2'; crop.textContent = s.e; }
         badge.textContent = c.bug ? '🐛' : c.thirsty ? '💧' : '';
         bar.style.display = ripe ? 'none' : 'block';
         fill.style.width = Math.min(100, p * 100) + '%';
         const left = Math.ceil((s.time * 1000 - c.grown) / 1000);
         d.title = ripe ? `${s.name} is ready!` : c.bug ? 'A bug! Tap to catch it' : c.thirsty ? 'Thirsty! Tap to water' : `${s.name}: ${left}s left`;
     }
-
     function renderHud() {
         $('#f-coins').textContent = farm.coins;
         $('#f-level').textContent = farm.level;
@@ -413,7 +136,6 @@ $$('.game-tab').forEach(b => b.addEventListener('click', () => { sfx.click(); sh
         $('#f-land').textContent = farm.plots >= MAX_PLOTS ? '🪴 Max land' : `🪴 Buy land (🪙${landCost()})`;
         $('#f-land').disabled = farm.plots >= MAX_PLOTS;
     }
-
     const seedBar = $('#seed-bar');
     function renderSeeds() {
         seedBar.innerHTML = '';
@@ -432,18 +154,11 @@ $$('.game-tab').forEach(b => b.addEventListener('click', () => { sfx.click(); sh
             seedBar.appendChild(b);
         });
     }
-
     function renderAll() { for (let i = 0; i < MAX_PLOTS; i++) renderPlot(i); renderHud(); }
-
     function addXp(n) {
         farm.xp += n;
         let leveled = false;
-        while (farm.xp >= xpNeed(farm.level)) {
-            farm.xp -= xpNeed(farm.level);
-            farm.level++;
-            farm.coins += 10 * farm.level;
-            leveled = true;
-        }
+        while (farm.xp >= xpNeed(farm.level)) { farm.xp -= xpNeed(farm.level); farm.level++; farm.coins += 10 * farm.level; leveled = true; }
         if (leveled) {
             setTimeout(sfx.win, 250);
             const unlocked = SEEDS.filter(s => s.lv === farm.level).map(s => s.e + ' ' + s.name);
@@ -451,30 +166,22 @@ $$('.game-tab').forEach(b => b.addEventListener('click', () => { sfx.click(); sh
             renderSeeds();
         }
     }
-
     function harvest(i, quiet) {
         const c = farm.cells[i], s = SEED[c.seed];
-        farm.coins += s.sell;
-        addXp(s.xp);
+        farm.coins += s.sell; addXp(s.xp);
         floaty(plots[i], `+${s.sell}🪙`);
         farm.cells[i] = emptyCell();
         if (!quiet) sfx.coin();
         return s.sell;
     }
-
     function clickPlot(i) {
         audio();
         const c = farm.cells[i], d = plots[i];
         if (i >= farm.plots) { buyLand(); return; }
-        if (c.bug) {
-            c.bug = false; farm.coins += 3; addXp(1);
-            sfx.boing(); floaty(d, '🐛 +3🪙');
-        } else if (c.thirsty) {
-            c.thirsty = false;
-            sfx.water(); floaty(d, '💧');
-        } else if (isRipe(c)) {
-            harvest(i);
-        } else if (c.seed) {
+        if (c.bug) { c.bug = false; farm.coins += 3; addXp(1); sfx.boing(); floaty(d, '🐛 +3🪙'); }
+        else if (c.thirsty) { c.thirsty = false; sfx.water(); floaty(d, '💧'); }
+        else if (isRipe(c)) harvest(i);
+        else if (c.seed) {
             const left = Math.ceil((SEED[c.seed].time * 1000 - c.grown) / 1000);
             sfx.flip(); toast(`${SEED[c.seed].e} ready in ${left}s`);
             d.classList.remove('wiggle'); void d.offsetWidth; d.classList.add('wiggle');
@@ -489,17 +196,14 @@ $$('.game-tab').forEach(b => b.addEventListener('click', () => { sfx.click(); sh
         }
         renderPlot(i); renderHud(); save();
     }
-
     function buyLand() {
         if (farm.plots >= MAX_PLOTS) return;
         const cost = landCost();
         if (farm.coins < cost) { sfx.nope(); toast(`New land costs 🪙${cost}`); return; }
-        farm.coins -= cost;
-        farm.plots++;
+        farm.coins -= cost; farm.plots++;
         sfx.good(); toast('🪴 New plot unlocked!');
         renderAll(); save();
     }
-
     $('#f-land').addEventListener('click', buyLand);
     $('#f-harvest').addEventListener('click', () => {
         let total = 0;
@@ -522,17 +226,14 @@ $$('.game-tab').forEach(b => b.addEventListener('click', () => { sfx.click(); sh
         sfx.boing(); toast('A fresh new farm in the clouds ☁️');
         renderSeeds(); renderAll(); save();
     });
-
-    // game clock
     let last = performance.now();
     setInterval(() => {
-        const now = performance.now(), dt = Math.min(now - last, 5000);
+        const now = performance.now(), dt = Math.max(0, now - last);
         last = now;
         farm.cells.forEach((c, i) => {
             if (i >= farm.plots) return;
             const wasRipe = isRipe(c);
             grow(c, dt);
-            // bugs only visit growing plants
             if (c.seed && !c.bug && !c.thirsty && !isRipe(c) && Math.random() < 0.006) c.bug = true;
             if (!wasRipe && isRipe(c) && !$('#panel-farm').hidden) beep({ f: 1568, d: .12, type: 'triangle', v: .06 });
         });
@@ -540,7 +241,6 @@ $$('.game-tab').forEach(b => b.addEventListener('click', () => { sfx.click(); sh
     }, 500);
     setInterval(save, 5000);
     window.addEventListener('beforeunload', save);
-
     renderSeeds();
     renderAll();
     games.farm = {};
@@ -580,7 +280,7 @@ $$('.game-tab').forEach(b => b.addEventListener('click', () => { sfx.click(); sh
 
     // a vowel-ish "ma" voice: sawtooth through two formant filters
     function say(tone, f0) {
-        const c = audio(); if (!c || !sfxOn) return;
+        const c = audio(); if (!c || !GameSound.sfxOn()) return;
         const t = c.currentTime + 0.03, d = 0.62;
         const o = c.createOscillator(); o.type = 'sawtooth';
         const f1 = c.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 780; f1.Q.value = 4;
@@ -593,7 +293,7 @@ $$('.game-tab').forEach(b => b.addEventListener('click', () => { sfx.click(); sh
         const pts = tone.pts;
         o.frequency.setValueAtTime(f0 * pts[0], t);
         pts.forEach((m, i) => { if (i) o.frequency.linearRampToValueAtTime(f0 * m, t + d * i / (pts.length - 1)); });
-        o.connect(f1); o.connect(f2); f1.connect(g); f2.connect(g); g.connect(sfxBus);
+        o.connect(f1); o.connect(f2); f1.connect(g); f2.connect(g); g.connect(GameSound.sfxBus());
         o.start(t); o.stop(t + d + 0.05);
     }
 
@@ -956,6 +656,6 @@ $$('.game-tab').forEach(b => b.addEventListener('click', () => { sfx.click(); sh
 })();
 
 /* ---------- open the game from the URL (#farm, #tone, ...) ---------- */
-showGame((location.hash || '#farm').slice(1));
+showGame((location.hash || '#sky').slice(1));
 
 })();

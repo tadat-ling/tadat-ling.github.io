@@ -437,6 +437,23 @@ section h2:nth-of-type(5n+5) { background: var(--peach); }
     border-radius: 16px !important;
 }
 
+/* ---------- optional YouTube music mini-player ---------- */
+.yt-radio {
+    position: fixed;
+    right: 14px; bottom: 14px;
+    z-index: 150;
+    width: 230px;
+    padding: 8px;
+    background: var(--cream);
+    border: var(--line);
+    border-radius: 18px;
+    box-shadow: var(--shadow-sm);
+}
+.yt-radio[hidden] { display: none; }
+.yt-radio .yt-title { font-size: 13px; font-weight: 800; margin: 0 0 6px 4px; }
+.yt-radio .yt-frame { width: 210px; height: 210px; /* YouTube asks for a player of at least 200×200 */ border-radius: 12px; overflow: hidden; }
+.yt-radio iframe { width: 100%; height: 100%; border: 0; }
+
 /* ---------- Footer ---------- */
 footer {
     text-align: center;

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sky Garden - Dat Ta</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="farm.css">
+  <script>
+        function loadComponent(id, url) {
+            fetch(url)
+                .then(response => response.text())
+                .then(data => document.getElementById(id).innerHTML = data)
+                .catch(error => console.error(`Error loading ${url}:`, error));
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            loadComponent("nav-placeholder", "nav.html");
+            loadComponent("footer-placeholder", "footer.html");
+        });
+  </script>
+</head>
+<body class="farm-page" data-music="music/a-breath-of-spring.mp3">
+
+  <!-- Navigation Section -->
+  <div id="nav-placeholder"></div>
+
+  <main class="farm-app" id="app">
+    <div class="garden" id="garden" data-zone="ground">
+
+      <!-- sky -->
+      <div class="sky-deco" aria-hidden="true">
+        <div class="nebula"></div>
+        <div class="stars"></div><div class="stars stars2"></div>
+        <div class="sun-moon"></div>
+        <div id="bg-clouds"></div>
+        <div class="shooting"></div>
+      </div>
+
+      <!-- the world: castle on top, cloud floors, the ground, the grotto below -->
+      <div class="viewport" id="viewport">
+      <div class="world" id="world">
+        <section class="zone zone-castle" id="zone-castle" aria-label="Sky castle">
+          <img class="scene-art" id="castle-art" alt="">
+          <button type="button" class="spot throne-spot" id="throne-spot"><span class="spot-label">👑 Royal goals</span></button>
+          <div class="wheel-wrap" id="wheel-wrap">
+            <div class="wheel-title">🎡 Lucky Wheel</div>
+            <div class="wheel-box">
+              <div class="wheel-pointer"></div>
+              <div class="wheel" id="wheel"></div>
+              <button type="button" class="wheel-btn" id="wheel-btn">SPIN!</button>
+            </div>
+            <div class="wheel-info" id="wheel-info"></div>
+          </div>
+          <div class="zone-title">🏰 The Sky Castle</div>
+        </section>
+
+        <div class="floors" id="floors"></div>
+
+        <section class="zone zone-ground" id="zone-ground" aria-label="The ground">
+          <div class="ground-box">
+            <img class="scene-art" id="ground-art" alt="">
+            <div class="mill-blades" aria-hidden="true"><svg viewBox="-50 -50 100 100"><g fill="#fff6fb" stroke="#c98aa8" stroke-width="2"><path d="M0 0 L-6 -46 L6 -46Z"/><path d="M0 0 L46 -6 L46 6Z"/><path d="M0 0 L6 46 L-6 46Z"/><path d="M0 0 L-46 6 L-46 -6Z"/></g><circle r="6" fill="#ffcc2a" stroke="#a86400" stroke-width="2"/></svg></div>
+            <button type="button" class="spot" data-spot="barn"><span class="spot-label">📦 Barn</span></button>
+            <button type="button" class="spot" data-spot="stall"><span class="spot-label">🛒 Market</span></button>
+            <button type="button" class="spot" data-spot="board"><span class="spot-label">📜 Orders</span></button>
+            <div class="pond-spot" id="pond-spot" role="button" aria-label="Fishing spot"></div>
+            <div class="bobber" id="bobber" hidden></div>
+            <div class="bite" id="bite" hidden>❗</div>
+            <button type="button" class="btn fish-btn" id="fish-btn">🎣 Go fishing</button>
+          </div>
+        </section>
+
+        <section class="zone zone-under" id="zone-under" aria-label="Crystal grotto">
+          <img class="scene-art" id="under-art" alt="">
+          <div class="fireflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <button type="button" class="spot house-spot" id="house-spot"><span class="spot-label">🍄 Fairy shop</span></button>
+          <div class="grotto-slots" id="grotto-slots"></div>
+          <div class="zone-title">🍄 Glow Moss Grotto</div>
+        </section>
+
+        <div class="beanstalk" id="beanstalk" aria-hidden="true"></div>
+      </div>
+      </div>
+
+      <div class="rain" id="rain" aria-hidden="true"></div>
+      <div class="glitter" id="glitter" aria-hidden="true"></div>
+      <div class="ambient" id="ambient" aria-hidden="true"></div>
+
+      <!-- up / down + little map -->
+      <div class="cam-nav">
+        <button type="button" class="cam-btn" id="cam-up" title="Go up (↑)">▲</button>
+        <div class="cam-map" id="cam-map"></div>
+        <button type="button" class="cam-btn" id="cam-down" title="Go down (↓)">▼</button>
+      </div>
+
+      <!-- HUD -->
+      <div class="hud">
+        <div class="hud-left">
+          <div class="avatar-wrap">
+            <div class="avatar" aria-hidden="true">🧑‍🌾</div>
+            <div class="lv-star" title="Level"><b id="h-level">1</b></div>
+          </div>
+          <div class="hud-stats">
+            <div class="farm-title">Sky Garden</div>
+            <div class="xpbar" title="Experience"><i id="h-xp"></i><span id="h-xptext">0/25</span></div>
+            <div class="res-stack">
+              <span class="res" title="Coins"><span class="ri">🪙</span><b id="h-coins">0</b></span>
+              <span class="res" title="Gems"><span class="ri">💎</span><b id="h-gems">0</b></span>
+              <span class="res" title="Charm: bonus coins from decorations"><span class="ri">💖</span><b id="h-charm">0</b>%</span>
+            </div>
+          </div>
+        </div>
+        <div class="hud-right">
+          <span class="pill" id="h-next">🌱 Plant something!</span>
+          <span class="pill" id="h-clock">☀️</span>
+          <span class="hud-btns">
+            <button class="mini-btn" id="btn-timers" type="button" title="Show timers">⏱</button>
+            <button class="mini-btn" id="btn-music" type="button">🎶</button>
+            <button class="mini-btn" id="btn-sfx" type="button">🔊</button>
+          </span>
+        </div>
+      </div>
+
+      <!-- tool dock -->
+      <div class="dock" id="dock">
+        <div class="tools" role="toolbar" aria-label="Tools">
+          <button type="button" class="tool active" data-tool="hand" title="Smart hand: does what the plant needs"><span>✋</span><small>Hand</small></button>
+          <button type="button" class="tool" data-tool="water"  title="Watering can"><span>🚿</span><small>Water</small></button>
+          <button type="button" class="tool" data-tool="harvest" title="Basket: harvest"><span>🧺</span><small>Harvest</small></button>
+          <button type="button" class="tool" data-tool="fert"   title="Fertilizer: grow faster"><span>🧪</span><small>Fert <b id="t-fert">0</b></small></button>
+          <button type="button" class="tool" data-tool="shovel" title="Shovel: remove a plant or pick up a pot"><span>🪏</span><small>Shovel</small></button>
+        </div>
+        <div class="menus">
+          <button type="button" class="menu-btn" data-open="all"    title="Water all &amp; harvest all"><span>⚡</span><small>Quick</small></button>
+          <button type="button" class="menu-btn" data-open="shop"   title="Shop"><span>🛒</span><small>Shop</small></button>
+          <button type="button" class="menu-btn" data-open="barn"   title="Barn"><span>📦</span><small>Barn</small><i class="badge-num" id="b-barn"></i></button>
+          <button type="button" class="menu-btn" data-open="orders" title="Orders"><span>📜</span><small>Orders</small><i class="badge-num" id="b-orders"></i></button>
+          <button type="button" class="menu-btn" data-open="goals"  title="Goals"><span>🏆</span><small>Goals</small><i class="badge-num" id="b-goals"></i></button>
+          <button type="button" class="menu-btn" data-open="more"   title="Save &amp; settings"><span>⚙️</span><small>More</small></button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- pop-up sheet -->
+  <div class="modal" id="modal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="sheet-head">
+        <h3 id="modal-title"></h3>
+        <button type="button" class="sheet-x" id="modal-x" aria-label="Close">✕</button>
+      </div>
+      <div class="sheet-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+
+  <!-- Footer Section -->
+  <div id="footer-placeholder"></div>
+
+  <script src="sound.js"></script>
+  <script src="farm-art.js"></script>
+  <script src="farm-scenes.js"></script>
+  <script src="farm.js"></script>
+</body>
+</html>

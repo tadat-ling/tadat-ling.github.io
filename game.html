@@ -41,16 +41,29 @@
 
     <!-- game picker -->
     <div class="game-tabs" role="tablist">
-      <button class="btn game-tab" data-game="farm"   type="button">🌱 Cloudy Acres</button>
+      <button class="btn game-tab" data-game="sky"    type="button">☁️ Sky Garden</button>
+      <button class="btn game-tab" data-game="farm"   type="button">🌱 Farm</button>
       <button class="btn game-tab" data-game="tone"   type="button">🎵 Tone Catcher</button>
       <button class="btn game-tab" data-game="memory" type="button">🃏 Memory Pals</button>
       <button class="btn game-tab" data-game="bop"    type="button">☁️ Bop the Cloud</button>
       <button class="btn game-tab" data-game="stars"  type="button">⭐ Star Catcher</button>
     </div>
 
+    <!-- ============ SKY GARDEN (its own page) ============ -->
+    <div class="game-panel" id="panel-sky">
+      <h2>☁️ Sky Garden</h2>
+      <div class="farm-promo">
+        <div class="promo-art" aria-hidden="true">
+          <span>🌻</span><span>🍓</span><span>🪴</span><span>🍎</span><span>🌷</span>
+        </div>
+        <p>A big garden on the clouds! Climb the giant beanstalk from the ground up through the cloud floors to the castle, fish in the crystal grotto below, collect pretty pots and grow 30 kinds of plants. Your garden is saved and keeps growing while you're away.</p>
+        <a class="btn btn-big play-farm" href="sky-garden.html">☁️ Play Sky Garden →</a>
+      </div>
+    </div>
+
     <!-- ============ FARM ============ -->
-    <div class="game-panel" id="panel-farm">
-      <h2>🌱 Cloudy Acres</h2>
+    <div class="game-panel" id="panel-farm" hidden>
+      <h2>🌱 Farm</h2>
       <p class="game-help">Pick a seed, tap an empty plot to plant. Water thirsty plants 💧, catch bugs 🐛, harvest when they sparkle ✨. Crops keep growing while you're away!</p>
 
       <div class="farm-hud">
@@ -146,6 +159,7 @@
   <!-- Footer Section -->
   <div id="footer-placeholder"></div>
 
+  <script src="sound.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
