@@ -204,88 +204,45 @@ callBtn.textContent = '🐾';
 
 /* ---------------- sounds ---------------- */
 let ctx = null;
-function audio() {
-    if (!st.sound) return null;
-    if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); }
-    if (ctx.state === 'suspended') ctx.resume();
-    return ctx;
+/* sounds: only the 4 recordings in sounds/cat/ (meow, cat_meow, purr, eat) */
+const M = ['meow', 'cat_meow'];
+const REAL = { meow: M, mew: M, mrrp: M, mrow: M, hungry: M, happy: M, purr: ['purr'], eat: ['eat'] };
+const realCache = {};
+let realStarted = false;
+function realFile(name) {
+    if (name in realCache) return;
+    realCache[name] = null;
+    const a = new Audio();
+    a.preload = 'auto';
+    a.addEventListener('canplaythrough', () => { realCache[name] = a; }, { once: true });
+    a.src = `sounds/cat/${name}.mp3`;
 }
-// a meow: a buzzy voice whose pitch rises and falls, shaped by moving "mouth" filters
-function voice({ pts, dur, f1 = [700, 1100, 800], f2 = [1700, 2400, 1900], vol = .32, am = 0 }) {
-    const c = audio(); if (!c) return;
-    const t = c.currentTime + .02;
-    const o = c.createOscillator(); o.type = 'sawtooth';
-    pts.forEach((p, i) => { const tt = t + dur * i / (pts.length - 1); i ? o.frequency.linearRampToValueAtTime(p, tt) : o.frequency.setValueAtTime(p, tt); });
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + dur * .12);
-    g.gain.setValueAtTime(vol, t + dur * .7);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    const mk = (fr, q) => { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = q; fr.forEach((v, i) => { const tt = t + dur * i / (fr.length - 1); i ? b.frequency.linearRampToValueAtTime(v, tt) : b.frequency.setValueAtTime(v, tt); }); return b; };
-    const b1 = mk(f1, 5), b2 = mk(f2, 7);
-    const mix = c.createGain(); mix.gain.value = 1.6;
-    o.connect(b1); o.connect(b2); b1.connect(mix); b2.connect(mix);
-    if (am) {   // fluttery "mrrrp"
-        const lfo = c.createOscillator(), lg = c.createGain(), amg = c.createGain();
-        lfo.frequency.value = am; lg.gain.value = .5; amg.gain.value = .5;
-        lfo.connect(lg).connect(amg.gain); mix.connect(amg).connect(g);
-        lfo.start(t); lfo.stop(t + dur + .05);
-    } else mix.connect(g);
-    g.connect(c.destination);
-    o.start(t); o.stop(t + dur + .05);
+function loadReal() { if (realStarted) return; realStarted = true; Object.values(REAL).flat().forEach(realFile); }
+if (st.sound) loadReal();
+function playReal(kind, maxSec) {
+    if (!st.sound) return true;
+    loadReal();
+    const names = (REAL[kind] || []).filter(n => realCache[n]);
+    if (!names.length) return false;
+    const a = realCache[pick(names)].cloneNode();
+    a.volume = 1; // files are pre-scaled to 60 dB (Praat-style intensity)
+    a.play().catch(() => {});
+    if (maxSec) setTimeout(() => { const v0 = a.volume, t0 = Date.now(); const fade = setInterval(() => { a.volume = Math.max(0, v0 - v0 * (Date.now() - t0) / 500); if (a.volume <= 0) { clearInterval(fade); a.pause(); } }, 50); }, maxSec * 1000);
+    return true;
 }
-const SOUNDS = {
-    meow:  () => voice({ pts: [480, 760, 820, 520], dur: .7 }),
-    mew:   () => voice({ pts: [780, 980, 860], dur: .28, f1: [900, 1300, 1000], f2: [2200, 2800, 2400], vol: .26 }),
-    mrrp:  () => voice({ pts: [380, 420, 640], dur: .42, f1: [600, 700, 1000], f2: [1500, 1700, 2200], am: 28 }),
-    mrow:  () => voice({ pts: [360, 560, 600, 330], dur: .95, f1: [600, 1000, 900, 600], f2: [1500, 2100, 2000, 1600], vol: .3 }),
-    happy: () => { voice({ pts: [600, 900], dur: .25, f1: [900, 1300], f2: [2200, 2700], vol: .24 }); setTimeout(() => voice({ pts: [700, 1000, 820], dur: .35, f1: [1000, 1300, 1000], f2: [2300, 2700, 2300], vol: .24 }), 260); },
-    hungry:() => voice({ pts: [520, 700, 760, 700, 460], dur: 1.1, f1: [700, 1100, 1100, 900, 700], vol: .3 }),
-};
 function meow(kind) {
-    (SOUNDS[kind] || SOUNDS[pick(['meow', 'mew', 'mrrp', 'mrow'])])();
+    if (!kind) kind = pick(['meow', 'mew', 'mrrp', 'mrow']);
+    playReal(kind);
     cat.classList.add('talk'); clearTimeout(meow.t);
     meow.t = setTimeout(() => cat.classList.remove('talk'), kind === 'hungry' || kind === 'mrow' ? 950 : 600);
 }
-function purr(sec = 2.6) {
-    const c = audio(); if (!c) return;
-    const t = c.currentTime + .02;
-    const len = Math.floor(c.sampleRate * (sec + .2));
-    const buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    const src = c.createBufferSource(); src.buffer = buf;
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
-    const am = c.createGain(); am.gain.value = 0;
-    const lfo = c.createOscillator(); lfo.frequency.value = 25; const lg = c.createGain(); lg.gain.value = 1;
-    lfo.connect(lg).connect(am.gain);
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.6, t + .4);
-    g.gain.setValueAtTime(1.6, t + sec - .5); g.gain.exponentialRampToValueAtTime(0.0001, t + sec);
-    const hum = c.createOscillator(); hum.type = 'sine'; hum.frequency.value = 52; const hg = c.createGain(); hg.gain.value = .25;
-    src.connect(lp).connect(am).connect(g).connect(c.destination);
-    hum.connect(hg).connect(am);
-    src.start(t); lfo.start(t); hum.start(t);
-    src.stop(t + sec + .1); lfo.stop(t + sec + .1); hum.stop(t + sec + .1);
-}
+function purr(sec = 2.6) { playReal('purr', sec); }
 function nom() {
-    const c = audio(); if (!c) return;
-    for (let i = 0; i < 3; i++) {
-        const t = c.currentTime + i * .16;
-        const len = Math.floor(c.sampleRate * .07), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
-        for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * (1 - k / len);
-        const s = c.createBufferSource(); s.buffer = buf;
-        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400 + i * 200; bp.Q.value = 3;
-        const g = c.createGain(); g.gain.value = .5;
-        s.connect(bp).connect(g).connect(c.destination); s.start(t);
-    }
+    if (nom.busy) return;
+    nom.busy = true; setTimeout(() => { nom.busy = false; }, 5300);
+    playReal('eat');
 }
-function boop() {
-    const c = audio(); if (!c) return;
-    const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
-    o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(260, t + .12);
-    g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.0001, t + .14);
-    o.connect(g).connect(c.destination); o.start(t); o.stop(t + .15);
-}
+function boop() {}
 
 /* ---------------- little effects ---------------- */
 function hearts(n = 3, emo = '💗') {
