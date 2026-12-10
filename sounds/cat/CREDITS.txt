@@ -1,0 +1,1 @@
+All scaled to 60 dB average intensity (Praat "Scale intensity", re 2e-5).
