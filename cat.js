@@ -12,7 +12,7 @@ window.__mochi = true;
 /* ---------------- saved state ---------------- */
 const KEY = 'mochi.cat';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
-const st = Object.assign({ full: 70, love: 40, sound: true, hidden: false, t: Date.now() }, load());
+const st = Object.assign({ full: 70, love: 40, sound: false, hidden: true, t: Date.now() }, load());
 // she gets hungry slowly (about 12 points an hour)
 st.full = Math.max(0, st.full - (Date.now() - (st.t || Date.now())) / 3600000 * 12);
 const save = () => { st.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* ignore */ } };
